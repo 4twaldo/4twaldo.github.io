@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Four Tokens to Find Waldo: Steering Deterministic Visual Search in Frozen VLMs</title>
+  <meta name="description" content="Project page for Four Tokens to Find Waldo: Steering Deterministic Visual Search in Frozen VLMs. Collapsing open-ended active visual search into a deterministic three-turn parallel trajectory steered by four learnable prefix tokens on a frozen VLM.">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self';">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://4twaldo.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://4twaldo.github.io/">
+  <meta property="og:title" content="Four Tokens to Find Waldo: Steering Deterministic Visual Search in Frozen VLMs">
+  <meta property="og:description" content="Collapsing open-ended visual search into a deterministic 3-turn parallel trajectory steered by just 4 prefix tokens (20.5 KB) on a 100% frozen VLM — zero RL.">
+  <meta property="og:image" content="https://4twaldo.github.io/assets/clean/waldo_beach.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Four Tokens to Find Waldo: Steering Deterministic Visual Search in Frozen VLMs">
+  <meta name="twitter:description" content="Deterministic 3-turn parallel visual search steered by 4 prefix tokens on a frozen VLM (+49.7% on UNICBench Hard, +15.3% over Claude Opus 4.8 on WaldoBench, 3.6x faster).">
+  <meta name="twitter:image" content="https://4twaldo.github.io/assets/clean/waldo_beach.jpg">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+
+  <!-- Hero Header -->
+  <header class="hero" id="top">
+    <div class="container">
+      <h1 class="paper-title">
+        <span class="title-logo-wrap" id="waldo-logo-easter" role="button" tabindex="0" title="Click the beanie!">
+          <span class="logo-token-pop" id="logo-token-pop" aria-hidden="true">
+            <span class="ltok">[s₁]</span><span class="ltok">[s₂]</span><span class="ltok">[s₃]</span><span class="ltok">[s₄]</span><span class="ltok-meta">&middot; 20.5 KB!</span>
+          </span>
+          <svg class="title-logo" viewBox="-35 -48 74 86" role="img" aria-label="Waldo Beanie and Search Glasses Logo">
+            <defs>
+              <clipPath id="waldoDomeClip">
+                <path d="M-25,-2 L25,-2 A25,25 0 0 0 -25,-2 Z"/>
+              </clipPath>
+            </defs>
+            <g clip-path="url(#waldoDomeClip)">
+              <rect x="-26" y="-30" width="52" height="30" fill="#FFFFFF"/>
+              <rect x="-26" y="-28" width="52" height="9" fill="#D94E4E"/>
+              <rect x="-26" y="-13.5" width="52" height="6.5" fill="#D94E4E"/>
+            </g>
+            <path d="M-25,-2 L25,-2 A25,25 0 0 0 -25,-2 Z" fill="none" stroke="#1E293B" stroke-width="4.6" stroke-linejoin="round"/>
+            <rect x="-26.5" y="-4.5" width="53" height="7.5" rx="3.8" fill="#FFFFFF" stroke="#1E293B" stroke-width="4.2"/>
+            <line x1="-15" y1="-4" x2="-15" y2="2.5" stroke="#D94E4E" stroke-width="3.1"/>
+            <line x1="-5" y1="-4" x2="-5" y2="2.5" stroke="#D94E4E" stroke-width="3.1"/>
+            <line x1="5" y1="-4" x2="5" y2="2.5" stroke="#D94E4E" stroke-width="3.1"/>
+            <line x1="15" y1="-4" x2="15" y2="2.5" stroke="#D94E4E" stroke-width="3.1"/>
+            <circle class="beanie-pom" cx="0" cy="-31" r="5.8" fill="#D94E4E" stroke="#1E293B" stroke-width="3.85"/>
+            <line x1="-4" y1="15" x2="4" y2="15" stroke="#1E293B" stroke-width="4.6"/>
+            <circle cx="-13.5" cy="16.5" r="10.5" fill="#DCEAF2" stroke="#1E293B" stroke-width="4.6"/>
+            <circle class="beanie-lens-r" cx="13.5" cy="16.5" r="10.5" fill="#FBEAEA" stroke="#D94E4E" stroke-width="5.0"/>
+            <line x1="8" y1="16.5" x2="19" y2="16.5" stroke="#D94E4E" stroke-width="2.9"/>
+            <line x1="13.5" y1="11" x2="13.5" y2="22" stroke="#D94E4E" stroke-width="2.9"/>
+            <line x1="21.5" y1="24.5" x2="31" y2="33" stroke="#1E293B" stroke-width="6.5" stroke-linecap="round"/>
+          </svg>
+        </span>Four Tokens to Find <span class="waldo-word" tabindex="0"><span class="waldo-peek-stage" aria-hidden="true"><span class="waldo-peek-mover"><span class="waldo-peek-inner"><img class="waldo-peek-img" src="assets/clean/waldo_wave.png" alt="Waving Waldo"><span class="waldo-hi-bubble">Hi!</span></span></span></span><span class="waldo-word-label">Waldo</span></span>:<br>Steering Deterministic Visual Search in Frozen VLMs
+      </h1>
+
+      <div class="authors">
+        <span class="author-item"><a href="https://openreview.net/profile?id=~Feng_Wang14" target="_blank" rel="noopener noreferrer">Feng Wang</a><sup>1,2*&dagger;</sup></span>
+        <span class="author-item"><a href="https://openreview.net/profile?id=~Yaojie_Liu2" target="_blank" rel="noopener noreferrer">Yaojie Liu</a><sup>1*</sup></span>
+        <span class="author-item"><a href="https://openreview.net/profile?id=~Zeeshan_Hayder2" target="_blank" rel="noopener noreferrer">Zeeshan Hayder</a><sup>1</sup></span>
+        <span class="author-item"><a href="https://openreview.net/profile?id=~Vu_Minh_Hieu_Phan1" target="_blank" rel="noopener noreferrer">Vu Minh Hieu Phan</a><sup>1</sup></span>
+        <span class="author-item"><a href="https://openreview.net/profile?id=~Alan_Yuille1" target="_blank" rel="noopener noreferrer">Alan Yuille</a><sup>2</sup></span>
+        <span class="author-item"><a href="https://openreview.net/profile?id=~Wen-Sheng_Chu1" target="_blank" rel="noopener noreferrer">Wen-Sheng Chu</a><sup>1</sup></span>
+      </div>
+
+      <div class="affiliations">
+        <span class="affil-item">
+          <span><sup>1</sup>Google</span>
+          <svg class="affil-logo" viewBox="0 0 256 262" role="img" aria-label="Google logo">
+            <path fill="#4285F4" d="M255.878 133.451c0-10.734-.871-18.567-2.756-26.69H130.55v48.448h71.947c-1.45 12.04-9.283 30.172-26.69 42.356l-.244 1.622l38.755 30.023l2.685.268c24.659-22.774 38.875-56.282 38.875-96.027"/>
+            <path fill="#34A853" d="M130.55 261.1c35.248 0 64.839-11.605 86.453-31.622l-41.196-31.913c-11.024 7.688-25.82 13.055-45.257 13.055c-34.523 0-63.824-22.773-74.269-54.25l-1.531.13l-40.298 31.187l-.527 1.465C35.393 231.798 79.49 261.1 130.55 261.1"/>
+            <path fill="#FBBC05" d="M56.281 156.37c-2.756-8.123-4.351-16.827-4.351-25.82c0-8.994 1.595-17.697 4.206-25.82l-.073-1.73L15.26 71.312l-1.335.635C5.077 89.644 0 109.517 0 130.55s5.077 40.905 13.925 58.602z"/>
+            <path fill="#EA4335" d="M130.55 50.479c24.514 0 41.05 10.589 50.479 19.438l36.844-35.974C195.245 12.91 165.798 0 130.55 0C79.49 0 35.393 29.301 13.925 71.947l42.211 32.783c10.59-31.477 39.891-54.251 74.414-54.251"/>
+          </svg>
+        </span>
+        <span class="affil-item">
+          <span><sup>2</sup>Johns Hopkins University</span>
+          <svg class="affil-logo affil-logo-jhu" viewBox="0 0 100 106" role="img" aria-label="Johns Hopkins University shield">
+            <defs>
+              <clipPath id="jhuOuter">
+                <path d="M6,11 Q50,3.5 94,11 L94,33 C94,61 77,85 50,103 C23,85 6,61 6,33 Z"/>
+              </clipPath>
+              <clipPath id="jhuRightHalf">
+                <path d="M51.6,31.8 Q73,32.2 95,34 L95,105 L51.6,105 Z"/>
+              </clipPath>
+              <clipPath id="jhuBend">
+                <polygon points="51.6,39 95,70 95,88 51.6,57"/>
+              </clipPath>
+            </defs>
+            <g clip-path="url(#jhuOuter)">
+              <rect x="0" y="0" width="100" height="106" fill="#002D72"/>
+              <g clip-path="url(#jhuRightHalf)">
+                <rect x="51.6" y="30" width="8.5" height="76" fill="#002D72"/>
+                <rect x="60.1" y="30" width="8.5" height="76" fill="#FFFFFF"/>
+                <rect x="68.6" y="30" width="8.5" height="76" fill="#002D72"/>
+                <rect x="77.1" y="30" width="8.5" height="76" fill="#FFFFFF"/>
+                <rect x="85.6" y="30" width="9.0" height="76" fill="#002D72"/>
+                <g clip-path="url(#jhuBend)">
+                  <rect x="51.6" y="30" width="8.5" height="76" fill="#FFFFFF"/>
+                  <rect x="60.1" y="30" width="8.5" height="76" fill="#002D72"/>
+                  <rect x="68.6" y="30" width="8.5" height="76" fill="#FFFFFF"/>
+                  <rect x="77.1" y="30" width="8.5" height="76" fill="#002D72"/>
+                  <rect x="85.6" y="30" width="9.0" height="76" fill="#FFFFFF"/>
+                </g>
+              </g>
+              <path d="M3,33.5 Q50,30.2 97,33.5" fill="none" stroke="#FFFFFF" stroke-width="3.2"/>
+              <line x1="50" y1="31.8" x2="50" y2="105" stroke="#FFFFFF" stroke-width="3.2"/>
+              <path d="M25,13.5 L75,13.5 L82,27.5 Q50,25.2 18,27.5 Z" fill="#FFFFFF"/>
+              <path d="M27.5,15 L72.5,15 L77.5,25 Q50,23 22.5,25 Z" fill="#002D72"/>
+              <path d="M31,12.2 Q41,10.5 50,13.2 Q59,10.5 69,12.2 L73,21.8 Q59,20.2 50,22.8 Q41,20.2 27,21.8 Z" fill="#FFFFFF" stroke="#002D72" stroke-width="1.2"/>
+              <line x1="50" y1="21.8" x2="50" y2="26" stroke="#FFFFFF" stroke-width="2.4"/>
+              <circle cx="30.5" cy="54.5" r="14.5" fill="#002D72" stroke="#FFFFFF" stroke-width="2.6"/>
+              <ellipse cx="30.5" cy="54.5" rx="7.2" ry="14.5" fill="none" stroke="#FFFFFF" stroke-width="2.1"/>
+              <line x1="30.5" y1="40" x2="30.5" y2="69" stroke="#FFFFFF" stroke-width="2.1"/>
+              <line x1="16.2" y1="54.5" x2="44.8" y2="54.5" stroke="#FFFFFF" stroke-width="2.1"/>
+              <line x1="18.2" y1="47.2" x2="42.8" y2="47.2" stroke="#FFFFFF" stroke-width="2.0"/>
+              <line x1="18.2" y1="61.8" x2="42.8" y2="61.8" stroke="#FFFFFF" stroke-width="2.0"/>
+            </g>
+          </svg>
+        </span>
+      </div>
+
+      <div class="footnotes">
+        <span><sup>*</sup>Equal contribution.</span> &nbsp;&middot;&nbsp;
+        <span><sup>&dagger;</sup>This work was done during Feng Wang&rsquo;s internship at Google.</span>
+      </div>
+
+      <div class="action-bar">
+        <a class="btn btn-primary" id="btn-paper-pdf" href="assets/paper.pdf" target="_blank" rel="noopener noreferrer">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span>Paper (PDF)</span>
+        </a>
+        <a class="btn" id="btn-arxiv" href="#bibtex">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>arXiv</span>
+          <span class="btn-badge">Preprint</span>
+        </a>
+        <a class="btn" id="btn-cite" href="#bibtex">
+          <span>BibTeX</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Inline Section Navigation Bar (stays in initial place, sticks to top on scroll) -->
+  <div class="section-nav-slot" id="section-nav-slot">
+    <div class="section-nav-wrap" id="section-nav-wrap">
+      <svg class="waldo-scroll-bar" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <pattern id="waldoStraightStripe" width="20" height="4" patternUnits="userSpaceOnUse">
+            <rect x="0" y="0" width="12" height="4" fill="#dc2626"/>
+            <rect x="12" y="0" width="8" height="4" fill="#fecaca"/>
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="1000" height="4" fill="#f1f5f9"/>
+        <rect id="waldo-scroll-fill" x="0" y="0" width="0" height="4" fill="url(#waldoStraightStripe)"/>
+      </svg>
+      <nav class="section-nav" id="section-nav" aria-label="Section Navigation">
+        <a href="#teaser" class="active">Interactive Search</a>
+        <a href="#abstract">Abstract</a>
+        <a href="#method">Method</a>
+        <a href="#trajectories">Examples</a>
+        <a href="#results">Results</a>
+        <a href="#transfer">Plug-in Transfer</a>
+        <a href="#bibtex">BibTeX</a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Redesigned Hero Figure 1 -->
+  <section id="teaser">
+    <div class="container">
+      <div class="teaser-card">
+        <div class="teaser-tabs-header" role="tablist" aria-label="Visual Search Paradigms on Where is Waldo">
+          <button type="button" class="paradigm-tab paradigm-tab-game active" id="ptab-game" role="tab">
+            <span class="ptab-title">&#127919; Find Him Yourself</span>
+            <span class="ptab-prog"></span>
+          </button>
+          <button type="button" class="paradigm-tab" data-ptab="0" id="ptab-0" role="tab">
+            <span class="ptab-title">1. Off-the-Shelf Models</span>
+            <span class="ptab-prog"></span>
+          </button>
+          <button type="button" class="paradigm-tab" data-ptab="1" id="ptab-1" role="tab">
+            <span class="ptab-title">2. Existing Search Methods</span>
+            <span class="ptab-prog"></span>
+          </button>
+          <button type="button" class="paradigm-tab" data-ptab="2" id="ptab-2" role="tab">
+            <span class="ptab-title">3. Our Method</span>
+            <span class="ptab-prog"></span>
+          </button>
+        </div>
+
+        <div class="paradigm-strip-wrap is-hidden" id="paradigm-strip-wrap">
+          <div class="paradigm-strip-head" id="paradigm-strip-head"></div>
+          <svg class="paradigm-strip-svg" id="paradigm-strip-svg" viewBox="0 0 1140 138" role="img" aria-label="Search paradigm diagram"></svg>
+        </div>
+
+        <div class="teaser-stage challenge-prestart" id="teaser-stage">
+          <img id="teaser-beach-img" class="game-preblur" src="assets/clean/waldo_beach.jpg" width="2048" height="834" alt="Crowded 2048x834 Where is Waldo beach scene">
+          <svg class="teaser-svg" id="teaser-svg" viewBox="0 0 2048 834" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+          <div class="challenge-start-overlay" id="challenge-start-overlay">
+            <button type="button" class="challenge-start-btn" id="challenge-start-btn">&#9654; Start</button>
+          </div>
+          <div class="stage-corner-actions" id="stage-corner-actions">
+            <button type="button" class="stage-corner-btn stage-corner-btn-retry is-hidden" id="challenge-retry-btn">&#8635; Play Again</button>
+            <button type="button" class="stage-corner-btn stage-corner-btn-next" id="challenge-exit-btn">See How VLMs Work &rarr;</button>
+          </div>
+        </div>
+
+        <div class="teaser-headline-bar theme-game" id="teaser-headline-bar">
+          <div class="th-main" id="teaser-headline-main">
+            <h3 class="th-title">Can you find Waldo here?</h3>
+          </div>
+          <div class="th-actions" id="teaser-headline-actions">
+            <div class="game-hud-pills">
+              <span class="ghud-pill ghud-time" id="game-hud-time">0.0s</span>
+              <span class="ghud-pill ghud-vlm">Our Model: 2.8s</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Abstract -->
+  <section id="abstract">
+    <div class="container-narrow">
+      <h2 class="sec-title">Abstract</h2>
+      <div class="abstract-box">
+        To tackle fine-grained visual reasoning, such as the classic <em>&ldquo;Where is Waldo?&rdquo;</em>, recent Vision-Language Models (VLMs) adopt active visual search, which dynamically examines images in a multi-turn paradigm. Existing methods execute the search as a sequential chain of crop-and-zoom actions and reasoning across turns, resulting in an open-ended trajectory that requires costly full-backbone reinforcement learning (RL) and incurs high latency. In fact, modern VLMs can already reason over the global scene and locate regions of interest in a single turn, allowing them to be analyzed independently for fine local details rather than through step-by-step exploration. Building on this insight, we collapse open-ended search into a <strong>deterministic three-turn trajectory</strong>: the VLM first <em>proposes</em> a search policy and all candidate crops from the global view, next <em>inspects</em> each zoomed-in patch in parallel to produce local findings, and then <em>aggregates</em> them into a final answer. Fully leveraging the VLM&rsquo;s own capabilities, we can steer this search simply by learning as few as <strong>four prefix tokens</strong> via supervised fine-tuning while keeping the model completely frozen. Across five challenging fine-grained benchmarks, our method consistently outperforms both multi-turn RL methods and frontier proprietary models, surpassing Claude Opus 4.8 by 15.3% on WaldoBench and boosting Gemini 3.1 Pro by up to 50.4% when transferring proposed crops as a plug-and-play visual front-end.
+      </div>
+    </div>
+  </section>
+
+  <!-- Method: Framework Overview + Simple Prefix Tuning -->
+  <section id="method">
+    <div class="container">
+      <h2 class="sec-title">Method</h2>
+      <p class="sec-lead">
+        Modern VLMs already possess holistic scene understanding, Python code generation, and local perception. Four continuous prefix tokens <strong>S</strong> &isin; &Ropf;<sup>4&times;<em>D</em></sup> coordinate these capabilities across three deterministic turns with full KV-cache reuse.
+      </p>
+
+      <!-- Framework Overview -->
+      <div class="token-box" id="framework-token-box" aria-label="Framework Overview">
+        <div class="token-header">
+          <div class="token-header-title">Framework Overview</div>
+          <div id="token-filter-btns" class="token-filter-btns">
+            <button type="button" class="tab-btn tab-btn-sm active" data-turn-filter="1" id="tok-btn-t1">Turn 1 &middot; Propose</button>
+            <button type="button" class="tab-btn tab-btn-sm" data-turn-filter="2" id="tok-btn-t2">Turn 2 &middot; Inspect</button>
+            <button type="button" class="tab-btn tab-btn-sm" data-turn-filter="3" id="tok-btn-t3">Turn 3 &middot; Aggregate</button>
+            <span class="token-header-sep" aria-hidden="true"></span>
+            <button type="button" class="ctrl-btn-sm ctrl-btn-green" id="method-autoplay-btn" aria-pressed="true">Autoplay: On</button>
+          </div>
+        </div>
+        <div class="pill-legend">
+          <strong>Token Blocks:</strong>
+          <span class="tok-pill pill-s">Learnable Prefix S</span>
+          <span class="tok-pill pill-u">User Input (Turn 1)</span>
+          <span class="tok-pill pill-kv">Reused KV-Cache</span>
+          <span class="tok-pill pill-run">Turn Prompt</span>
+          <span class="tok-pill pill-out">VLM Decoded Output</span>
+        </div>
+
+        <div class="token-turn-row" data-turn-row="1">
+          <div class="token-turn-label">
+            <span>1. Turn 1 (Propose)</span>
+            <span class="token-turn-note">User provides (I<sub>0</sub>, q) once; input + output cached as KV<sub>1</sub></span>
+          </div>
+          <div class="token-seq">
+            <span class="seq-tag">Input:</span>
+            <span class="tok-pill pill-s">[s<sub>1</sub>][s<sub>2</sub>][s<sub>3</sub>][s<sub>4</sub>]</span>
+            <span>&oplus;</span>
+            <span class="tok-pill pill-u">&lt;image&gt; V<sub>0</sub> &lt;/image&gt; What is written on the tag of the red backpack?</span>
+          </div>
+          <div class="token-seq token-seq-top">
+            <span class="seq-tag">Output:</span>
+            <span class="code-block-out">Rationale: Two red bags sit near the bench (lower left and lower right), and their tags are too small to read in the global view. In Turn 2, inspect both zoomed crops to identify the backpack and transcribe its tag. In Turn 3, report the text from the confirmed backpack.
+&lt;code&gt;crops = [crop(img, box=[184,512,276,635], z=4.0), crop(img, box=[640,488,735,610], z=4.0)]&lt;/code&gt;&lt;eos&gt;</span>
+          </div>
+        </div>
+
+        <div class="token-turn-row token-exec-row" data-turn-row="1">
+          <div class="token-seq">
+            <span class="py-exec-badge">
+              <svg class="py-logo-svg" viewBox="0 0 64 64" aria-hidden="true">
+                <path fill="#3776ab" d="M31.7 6C19.6 6 20.4 11.2 20.4 11.2l.02 5.4h11.5v1.6H15.8S8 17.3 8 29.7s6.8 11.9 6.8 11.9h4.1v-5.7s-.2-6.8 6.7-6.8h11.5s6.5.1 6.5-6.2V12.4S44.6 6 31.7 6zm-6.4 3.7a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2z"/>
+                <path fill="#ffd343" d="M32.3 58c12.1 0 11.3-5.2 11.3-5.2l-.02-5.4H32.1v-1.6h16.1S56 46.7 56 34.3s-6.8-11.9-6.8-11.9h-4.1v5.7s.2 6.8-6.7 6.8H26.9s-6.5-.1-6.5 6.2v10.5S19.4 58 32.3 58zm6.4-3.7a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2z"/>
+              </svg>
+              <span>Python Execution</span>
+            </span>
+            <span>&rarr;</span>
+            <span class="tok-pill pill-run">V<sup>(1)</sup></span>
+            <span class="tok-pill pill-run">V<sup>(2)</sup></span>
+            <span class="token-turn-note">Exec(C, I<sub>0</sub>) extracts zoomed patches from native image I<sub>0</sub></span>
+          </div>
+        </div>
+
+        <div class="token-turn-row" data-turn-row="2">
+          <div class="token-turn-label">
+            <span>2. Turn 2 (Inspect: P = 2 Parallel Batch Branches)</span>
+            <span class="token-turn-note">Each branch reuses KV<sub>1</sub> and caches its crop + finding as KV<sub>2</sub><sup>(p)</sup></span>
+          </div>
+          <div class="token-seq">
+            <span class="seq-tag">Branch 1:</span>
+            <span class="tok-pill pill-kv pill-kv-s" tabindex="0"><span class="kv-prefix-tip" aria-hidden="true"></span>KV<sub>1</sub><span class="kv-prefix-tooltip" role="tooltip"><span class="kv-tip-swatch" aria-hidden="true"></span><strong>Blue tip:</strong> Learnable Prefix S stays anchored at the front of the Turn-1 KV-cache.</span></span>
+            <span>&oplus;</span>
+            <span class="tok-pill pill-run">Crop 1: &lt;image&gt; V<sup>(1)</sup> &lt;/image&gt;</span>
+            <span>&rarr;</span>
+            <span class="tok-pill pill-out">Finding 1: Red tote bag with no luggage tag.&lt;eos&gt;</span>
+          </div>
+          <div class="token-seq">
+            <span class="seq-tag">Branch 2:</span>
+            <span class="tok-pill pill-kv pill-kv-s" tabindex="0"><span class="kv-prefix-tip" aria-hidden="true"></span>KV<sub>1</sub><span class="kv-prefix-tooltip" role="tooltip"><span class="kv-tip-swatch" aria-hidden="true"></span><strong>Blue tip:</strong> Learnable Prefix S stays anchored at the front of the Turn-1 KV-cache.</span></span>
+            <span>&oplus;</span>
+            <span class="tok-pill pill-run">Crop 2: &lt;image&gt; V<sup>(2)</sup> &lt;/image&gt;</span>
+            <span>&rarr;</span>
+            <span class="tok-pill pill-out">Finding 2: Red backpack; white tag reads "ALPINE".&lt;eos&gt;</span>
+          </div>
+        </div>
+
+        <div class="token-turn-row" data-turn-row="3">
+          <div class="token-turn-label">
+            <span>3. Turn 3 (Aggregate)</span>
+            <span class="token-turn-note">Concatenate KV<sub>1</sub> with [KV<sub>2</sub><sup>(1)</sup>, KV<sub>2</sub><sup>(2)</sup>] and append Turn Prompt</span>
+          </div>
+          <div class="token-seq">
+            <span class="seq-tag">Input:</span>
+            <span class="tok-pill pill-kv pill-kv-s" tabindex="0"><span class="kv-prefix-tip" aria-hidden="true"></span>KV<sub>1</sub><span class="kv-prefix-tooltip" role="tooltip"><span class="kv-tip-swatch" aria-hidden="true"></span><strong>Blue tip:</strong> Learnable Prefix S stays anchored at the front of the Turn-1 KV-cache.</span></span>
+            <span>&oplus;</span>
+            <span class="tok-pill pill-kv">KV<sub>2</sub><sup>(1)</sup></span>
+            <span>&oplus;</span>
+            <span class="tok-pill pill-kv">KV<sub>2</sub><sup>(2)</sup></span>
+            <span>&oplus;</span>
+            <span class="tok-pill pill-run">Final answer:</span>
+          </div>
+          <div class="token-seq">
+            <span class="seq-tag">Output:</span>
+            <span class="tok-pill pill-out">Crop 1 has no tag; the backpack in crop 2 reads "ALPINE". &lt;answer&gt;ALPINE&lt;/answer&gt;&lt;eos&gt;</span>
+          </div>
+        </div>
+
+        <div class="turn-detail-footer" id="turn-detail-footer"></div>
+      </div>
+
+      <!-- Clean Prefix Tuning Explanation + Training Data Size Comparison -->
+      <div class="sft-simple-card">
+        <h3 class="sft-simple-title">Policy Steering via Four Learnable Prefix Tokens</h3>
+        <p class="sft-simple-desc">
+          Modern VLMs already possess the capabilities needed for our three-turn search &mdash; task decomposition, code generation, and visual reasoning &mdash; from pre-training. Keeping all backbone weights frozen, we prepend <strong>four learnable continuous prefix tokens (20.5 KB)</strong> to the Turn-1 input (shared across Turns 1&ndash;3 via the KV-cache) to coordinate <em>Propose</em>, <em>Inspect</em>, and <em>Aggregate</em>. With the three-turn factorization fixed across all examples, supervised fine-tuning (SFT) provides dense token-level supervision at every turn in a single reference trajectory, avoiding online multi-turn RL rollouts and sparse credit assignment while preserving the frozen backbone&rsquo;s capabilities using only <strong>1,400 curated trajectories</strong> (expanded from 140 human seeds).
+        </p>
+
+        <div class="tdata-compare" aria-label="Training Data Size Comparison">
+          <div class="tdata-head">
+            <span class="tdata-head-title">Training Data Size Comparison</span>
+          </div>
+
+          <div class="tdata-cols-head" aria-hidden="true">
+            <span>Method &amp; Year</span>
+            <span>Training</span>
+            <span class="tdata-col-samples">Total Training Samples</span>
+          </div>
+
+          <div class="tdata-row">
+            <span class="tdata-model"><span class="tdata-model-name">SEAL</span><span class="tdata-year">2024</span></span>
+            <span class="tdata-badge tdata-badge-sft">SFT</span>
+            <div class="tdata-bar-track">
+              <svg class="tdata-bar-svg" viewBox="0 0 480 14" preserveAspectRatio="none" aria-hidden="true">
+                <rect x="0" y="0" width="389" height="14" fill="#94a3b8"/>
+              </svg>
+            </div>
+            <span class="tdata-val"><span class="tdata-num">387K</span></span>
+          </div>
+
+          <div class="tdata-row">
+            <span class="tdata-model"><span class="tdata-model-name">Pixel-Reasoner (7B)</span><span class="tdata-year">2025</span></span>
+            <span class="tdata-badge tdata-badge-rl">SFT + RL</span>
+            <div class="tdata-bar-track">
+              <svg class="tdata-bar-svg" viewBox="0 0 480 14" preserveAspectRatio="none" aria-hidden="true">
+                <rect x="0" y="0" width="23" height="14" fill="#94a3b8"/>
+              </svg>
+            </div>
+            <span class="tdata-val"><span class="tdata-num">23K</span></span>
+          </div>
+
+          <div class="tdata-row">
+            <span class="tdata-model"><span class="tdata-model-name">DeepEyes (7B)</span><span class="tdata-year">2026</span></span>
+            <span class="tdata-badge tdata-badge-rl">RL</span>
+            <div class="tdata-bar-track">
+              <svg class="tdata-bar-svg" viewBox="0 0 480 14" preserveAspectRatio="none" aria-hidden="true">
+                <rect x="0" y="0" width="47" height="14" fill="#94a3b8"/>
+              </svg>
+            </div>
+            <span class="tdata-val"><span class="tdata-num">47K</span></span>
+          </div>
+
+          <div class="tdata-row">
+            <span class="tdata-model"><span class="tdata-model-name">DeepEyesV2 (7B)</span><span class="tdata-year">2026</span></span>
+            <span class="tdata-badge tdata-badge-rl">SFT + RL</span>
+            <div class="tdata-bar-track">
+              <svg class="tdata-bar-svg" viewBox="0 0 480 14" preserveAspectRatio="none" aria-hidden="true">
+                <rect x="0" y="0" width="148" height="14" fill="#94a3b8"/>
+              </svg>
+            </div>
+            <span class="tdata-val"><span class="tdata-num">147K</span></span>
+          </div>
+
+          <div class="tdata-row">
+            <span class="tdata-model"><span class="tdata-model-name">Qwen2.5-VL (Latent)</span><span class="tdata-year">2026</span></span>
+            <span class="tdata-badge tdata-badge-rl">SFT + RL</span>
+            <div class="tdata-bar-track">
+              <svg class="tdata-bar-svg" viewBox="0 0 480 14" preserveAspectRatio="none" aria-hidden="true">
+                <rect x="0" y="0" width="480" height="14" fill="#94a3b8"/>
+              </svg>
+            </div>
+            <span class="tdata-val"><span class="tdata-num">477K</span></span>
+          </div>
+
+          <div class="tdata-row">
+            <span class="tdata-model"><span class="tdata-model-name">CodeV (7B)</span><span class="tdata-year">2026</span></span>
+            <span class="tdata-badge tdata-badge-rl">SFT + RL</span>
+            <div class="tdata-bar-track">
+              <svg class="tdata-bar-svg" viewBox="0 0 480 14" preserveAspectRatio="none" aria-hidden="true">
+                <rect x="0" y="0" width="393" height="14" fill="#94a3b8"/>
+              </svg>
+            </div>
+            <span class="tdata-val"><span class="tdata-num">391K</span></span>
+          </div>
+
+          <div class="tdata-row tdata-row-ours">
+            <span class="tdata-model"><span class="tdata-model-name">Ours (4 Prefix Tokens)</span></span>
+            <span class="tdata-badge tdata-badge-ours">SFT</span>
+            <div class="tdata-bar-track">
+              <svg class="tdata-bar-svg" viewBox="0 0 480 14" preserveAspectRatio="none" aria-hidden="true">
+                <rect x="0" y="0" width="4" height="14" fill="#2563eb"/>
+              </svg>
+            </div>
+            <span class="tdata-val"><span class="tdata-num">1.4K</span></span>
+          </div>
+
+          <p class="tdata-footnote">
+            Recent full-backbone visual search agents increasingly scale up SFT + RL training data to chase higher accuracy (e.g., Pixel-Reasoner 23K &rarr; DeepEyes 47K &rarr; DeepEyesV2 147K &rarr; CodeV 391K) and mix general instruction sets (LLaVA-Instruct, ArXivQA) to avoid forgetting. Freezing 100% of the VLM breaks this scaling trend &mdash; requiring only 1.4K trajectories total across all five benchmarks (0.6K for V* Bench &amp; HR-Bench).
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Animated Five-Scenario Trajectory Explorer -->
+  <section id="trajectories">
+    <div class="container">
+      <h2 class="sec-title">Examples</h2>
+      <p class="sec-lead">
+        One prefix-steered frozen VLM dynamically adapts its Turn-1 search code, Turn-2 parallel patch inspection, and Turn-3 aggregation across diverse fine-grained regimes. Click any thumbnail below to watch its 3-turn execution.
+      </p>
+
+      <div class="example-thumb-grid" id="scenario-tabs" role="tablist" aria-label="Visual Reasoning Examples">
+        <button type="button" class="example-thumb-card active" data-scenario="counting" id="scen-tab-counting" role="tab">
+          <div class="ethumb-media">
+            <img src="assets/clean/strawberries_clean.jpg" alt="Dense strawberry counting">
+            <span class="ethumb-tag">UNICBench</span>
+          </div>
+          <div class="ethumb-caption">
+            <span class="ethumb-title">Dense Counting</span>
+            <span class="ethumb-sub">3&times;3 Grid &middot; 165 Objects</span>
+          </div>
+        </button>
+
+        <button type="button" class="example-thumb-card" data-scenario="relational" id="scen-tab-relational" role="tab">
+          <div class="ethumb-media">
+            <img src="assets/clean/apothecary_clean.jpg" alt="Apothecary bottles relational clue">
+            <span class="ethumb-tag">V* Bench</span>
+          </div>
+          <div class="ethumb-caption">
+            <span class="ethumb-title">Relational Clue</span>
+            <span class="ethumb-sub">Anchor + Neighbor Crops</span>
+          </div>
+        </button>
+
+        <button type="button" class="example-thumb-card" data-scenario="hr8k" id="scen-tab-hr8k" role="tab">
+          <div class="ethumb-media">
+            <img src="assets/clean/hr8k_golf_clean.jpg" alt="8K ultra-high-resolution reading">
+            <span class="ethumb-tag">HR-Bench 8K</span>
+          </div>
+          <div class="ethumb-caption">
+            <span class="ethumb-title">8K Tiny Text</span>
+            <span class="ethumb-sub">38 MP Native Zoom</span>
+          </div>
+        </button>
+
+        <button type="button" class="example-thumb-card" data-scenario="vdiff" id="scen-tab-vdiff" role="tab">
+          <div class="ethumb-media ethumb-pair">
+            <img src="assets/clean/vdiff1_clean.jpg" alt="Spot the difference image 1">
+            <img src="assets/clean/vdiff2_clean.jpg" alt="Spot the difference image 2">
+            <span class="ethumb-tag">VDiff-Bench</span>
+          </div>
+          <div class="ethumb-caption">
+            <span class="ethumb-title">Spot Differences</span>
+            <span class="ethumb-sub">Aligned 2-Image Grid</span>
+          </div>
+        </button>
+
+        <button type="button" class="example-thumb-card" data-scenario="waldo" id="scen-tab-waldo" role="tab">
+          <div class="ethumb-media">
+            <img src="assets/clean/waldo_parade_clean.jpg" alt="Cluttered bandstand parade Where is Waldo search">
+            <span class="ethumb-tag">WaldoBench</span>
+          </div>
+          <div class="ethumb-caption">
+            <span class="ethumb-title">Cluttered Search</span>
+            <span class="ethumb-sub">Bandstand Parade &middot; 5 Crops</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="traj-shell" id="traj-viewer"></div>
+    </div>
+  </section>
+
+  <!-- Quantitative Results -->
+  <section id="results">
+    <div class="container">
+      <h2 class="sec-title">Results</h2>
+      <p class="sec-lead">
+        Trained once on 1,400 trajectories across five tasks (zero RL), our frozen backbones surpass full-backbone SFT+RL search agents and frontier proprietary models in both accuracy and speed. Click any benchmark card to inspect full comparisons.
+      </p>
+
+      <div class="bench-kpi-grid" id="bench-tabs" role="tablist" aria-label="Benchmark Result Suites">
+        <button type="button" class="bench-kpi-card active" data-bench="unic" id="bench-tab-unic" role="tab">
+          <div class="bkpi-top">
+            <span class="bkpi-tag">Dense Counting</span>
+          </div>
+          <div class="bkpi-title">UNICBench (Hard)</div>
+          <div class="bkpi-metric-row">
+            <span class="bkpi-val">65.5%</span>
+            <span class="bkpi-gain">+49.7%</span>
+          </div>
+          <svg class="bkpi-spark" viewBox="0 0 160 16" aria-hidden="true">
+            <rect x="0" y="2" width="138" height="5.5" rx="2.5" fill="#2563eb"/>
+            <rect x="0" y="9.5" width="34" height="5" rx="2.5" fill="#cbd5e1"/>
+          </svg>
+          <div class="bkpi-sub">vs. Gemini 3.1 Pro (15.8%)</div>
+        </button>
+
+        <button type="button" class="bench-kpi-card" data-bench="waldo" id="bench-tab-waldo" role="tab">
+          <div class="bkpi-top">
+            <span class="bkpi-tag">Extreme Clutter</span>
+          </div>
+          <div class="bkpi-title">WaldoBench</div>
+          <div class="bkpi-metric-row">
+            <span class="bkpi-val">53.0%</span>
+            <span class="bkpi-gain">+15.3%</span>
+          </div>
+          <svg class="bkpi-spark" viewBox="0 0 160 16" aria-hidden="true">
+            <rect x="0" y="2" width="136" height="5.5" rx="2.5" fill="#2563eb"/>
+            <rect x="0" y="9.5" width="96" height="5" rx="2.5" fill="#cbd5e1"/>
+          </svg>
+          <div class="bkpi-sub">vs. Claude Opus 4.8 (37.7%)</div>
+        </button>
+
+        <button type="button" class="bench-kpi-card" data-bench="vdiff" id="bench-tab-vdiff" role="tab">
+          <div class="bkpi-top">
+            <span class="bkpi-tag">Multi-Image Diff</span>
+          </div>
+          <div class="bkpi-title">VDiff-Bench-Gen</div>
+          <div class="bkpi-metric-row">
+            <span class="bkpi-val">65.9</span>
+            <span class="bkpi-gain">+19.1 F1</span>
+          </div>
+          <svg class="bkpi-spark" viewBox="0 0 160 16" aria-hidden="true">
+            <rect x="0" y="2" width="135" height="5.5" rx="2.5" fill="#2563eb"/>
+            <rect x="0" y="9.5" width="96" height="5" rx="2.5" fill="#cbd5e1"/>
+          </svg>
+          <div class="bkpi-sub">vs. Gemini 3.5 Flash (46.8)</div>
+        </button>
+
+        <button type="button" class="bench-kpi-card" data-bench="vstar_hr" id="bench-tab-vstar" role="tab">
+          <div class="bkpi-top">
+            <span class="bkpi-tag">High-Res Grounding</span>
+          </div>
+          <div class="bkpi-title">V* &amp; HR-Bench 4K/8K</div>
+          <div class="bkpi-metric-row">
+            <span class="bkpi-val">82.1%</span>
+            <span class="bkpi-gain">+4.2%</span>
+          </div>
+          <svg class="bkpi-spark" viewBox="0 0 160 16" aria-hidden="true">
+            <rect x="0" y="2" width="131" height="5.5" rx="2.5" fill="#2563eb"/>
+            <rect x="0" y="9.5" width="124" height="5" rx="2.5" fill="#cbd5e1"/>
+          </svg>
+          <div class="bkpi-sub">92.0% V* &middot; 79.4% HR-8K</div>
+        </button>
+
+        <button type="button" class="bench-kpi-card" data-bench="efficiency" id="bench-tab-eff" role="tab">
+          <div class="bkpi-top">
+            <span class="bkpi-tag">Speed &amp; Prefix SFT</span>
+          </div>
+          <div class="bkpi-title">Efficiency &amp; Ablations</div>
+          <div class="bkpi-metric-row">
+            <span class="bkpi-val">2.8s</span>
+            <span class="bkpi-gain">3.6&times; Faster</span>
+          </div>
+          <svg class="bkpi-spark" viewBox="0 0 160 16" aria-hidden="true">
+            <rect x="0" y="2" width="42" height="5.5" rx="2.5" fill="#16a34a"/>
+            <rect x="0" y="9.5" width="150" height="5" rx="2.5" fill="#cbd5e1"/>
+          </svg>
+          <div class="bkpi-sub">4 Tokens (20.5 KB) &middot; 1.4K SFT</div>
+        </button>
+      </div>
+
+      <div class="results-card" id="bench-viewer"></div>
+    </div>
+  </section>
+
+  <!-- Plug-and-Play Zero-Shot Transfer -->
+  <section id="transfer">
+    <div class="container">
+      <h2 class="sec-title">Plug-and-Play Transfer</h2>
+      <p class="sec-lead">
+        While the four prefix vectors are tied to one backbone&rsquo;s embedding space, the Turn-1 search policy (rationale and Python crop code) is model-agnostic &mdash; acting as a zero-shot visual front-end for any unmodified VLM.
+      </p>
+
+      <div class="results-card">
+        <div class="transfer-flow-row">
+          <div class="transfer-node transfer-node-src">
+            <span class="transfer-node-main">1. Our Frozen 4B (Turn 1)</span>
+            <span class="transfer-node-sub">Outputs Rationale &amp; Candidate Crops</span>
+          </div>
+          <span class="sft-op">&rarr;</span>
+          <div class="transfer-node transfer-node-vlm">
+            <span class="transfer-node-main">2. Any Off-the-Shelf VLM</span>
+            <span class="transfer-node-sub">Qwen2.5-VL-7B &middot; Gemma-4-26B &middot; Gemini 3.1 Pro</span>
+          </div>
+          <span class="sft-op">&rarr;</span>
+          <div class="transfer-node transfer-node-out">
+            <span class="transfer-node-main">3. Converges to ~65% on Hard</span>
+            <span class="transfer-node-sub">+50.4% to +54.6% Zero-Shot Gain</span>
+          </div>
+        </div>
+
+        <div class="transfer-hard-grid">
+          <div class="transfer-mini-card">
+            <span class="transfer-mini-name">Gemma-4-4B<sup>&dagger;</sup> (Hard)</span>
+            <div class="transfer-mini-nums">
+              <span class="transfer-mini-arrow">9.9% &rarr; <strong>64.5%</strong></span>
+              <span class="bkpi-gain">+54.6%</span>
+            </div>
+          </div>
+          <div class="transfer-mini-card">
+            <span class="transfer-mini-name">Gemma-4-26B (Hard)</span>
+            <div class="transfer-mini-nums">
+              <span class="transfer-mini-arrow">10.1% &rarr; <strong>64.0%</strong></span>
+              <span class="bkpi-gain">+53.9%</span>
+            </div>
+          </div>
+          <div class="transfer-mini-card">
+            <span class="transfer-mini-name">Qwen2.5-VL-7B (Hard)</span>
+            <div class="transfer-mini-nums">
+              <span class="transfer-mini-arrow">9.9% &rarr; <strong>63.8%</strong></span>
+              <span class="bkpi-gain">+53.9%</span>
+            </div>
+          </div>
+          <div class="transfer-mini-card">
+            <span class="transfer-mini-name">Gemini 3.1 Pro (Hard)</span>
+            <div class="transfer-mini-nums">
+              <span class="transfer-mini-arrow">15.8% &rarr; <strong>66.2%</strong></span>
+              <span class="bkpi-gain">+50.4%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-wrap" id="transfer-chart-container"></div>
+        <div class="table-note"><sup>&dagger;</sup> Source model on which the four prefix tokens are trained.</div>
+
+        <div class="bench-summary-banner mt-6">
+          Once guided zero-shot by our 4B Turn-1 crops, all four models &mdash; from 4B open-weight to frontier Gemini 3.1 Pro &mdash; converge to nearly identical accuracy (~96.8% Easy, ~72.2% Medium, ~64.6% Hard), showing that effective search policy rather than backbone scale is the primary bottleneck.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BibTeX -->
+  <section id="bibtex">
+    <div class="container-narrow">
+      <h2 class="sec-title">BibTeX</h2>
+      <div class="bib-wrap">
+        <button type="button" class="copy-btn" id="copy-bibtex-btn">Copy BibTeX</button>
+        <pre id="bibtex-code" class="bib-pre">@article{wang2026fourtokens,
+  title   = {Four Tokens to Find Waldo: Steering Deterministic Visual Search in Frozen VLMs},
+  author  = {Wang, Feng and Liu, Yaojie and Hayder, Zeeshan and Phan, Vu Minh Hieu and Yuille, Alan and Chu, Wen-Sheng},
+  journal = {arXiv preprint},
+  year    = {2026},
+  url     = {https://4twaldo.github.io}
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <span>Four Tokens to Find Waldo &middot; Google &amp; Johns Hopkins University &middot; 2026</span>
+        <span class="footer-waldo-peek" id="footer-waldo-peek" role="button" tabindex="0" aria-label="Hidden 15px scale Waldo easter egg">
+          <span class="footer-waldo-tip">&#10003; Actual target scale (~15 px tall) &mdash; good eye!</span>
+          <img class="footer-waldo-svg" src="assets/clean/waldo_wave.png" alt="15px scale Waldo">
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Zoomed Figure Preview">
+    <button type="button" class="lightbox-close" id="lightbox-close-btn">Close (Esc)</button>
+    <div class="lightbox-content">
+      <img id="lightbox-img" src="assets/clean/waldo_beach.jpg" alt="Zoomed preview">
+      <div class="lightbox-caption" id="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <script src="assets/app.js" defer></script>
+
+</body>
+</html>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-31 -39 66 76" width="260" height="300">
+  <defs>
+    <clipPath id="waldoDomeClip">
+      <path d="M-25,-2 L25,-2 A25,25 0 0 0 -25,-2 Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#waldoDomeClip)">
+    <rect x="-26" y="-30" width="52" height="30" fill="#FFFFFF"/>
+    <rect x="-26" y="-28" width="52" height="9" fill="#D94E4E"/>
+    <rect x="-26" y="-13.5" width="52" height="6.5" fill="#D94E4E"/>
+  </g>
+  <path d="M-25,-2 L25,-2 A25,25 0 0 0 -25,-2 Z" fill="none" stroke="#1E293B" stroke-width="4.6" stroke-linejoin="round"/>
+  <rect x="-26.5" y="-4.5" width="53" height="7.5" rx="3.8" fill="#FFFFFF" stroke="#1E293B" stroke-width="4.2"/>
+  <line x1="-15" y1="-4" x2="-15" y2="2.5" stroke="#D94E4E" stroke-width="3.1"/>
+  <line x1="-5" y1="-4" x2="-5" y2="2.5" stroke="#D94E4E" stroke-width="3.1"/>
+  <line x1="5" y1="-4" x2="5" y2="2.5" stroke="#D94E4E" stroke-width="3.1"/>
+  <line x1="15" y1="-4" x2="15" y2="2.5" stroke="#D94E4E" stroke-width="3.1"/>
+  <circle cx="0" cy="-31" r="5.8" fill="#D94E4E" stroke="#1E293B" stroke-width="3.85"/>
+  <line x1="-4" y1="15" x2="4" y2="15" stroke="#1E293B" stroke-width="4.6"/>
+  <circle cx="-13.5" cy="16.5" r="10.5" fill="#DCEAF2" stroke="#1E293B" stroke-width="4.6"/>
+  <circle cx="13.5" cy="16.5" r="10.5" fill="#FBEAEA" stroke="#D94E4E" stroke-width="5.0"/>
+  <line x1="8" y1="16.5" x2="19" y2="16.5" stroke="#D94E4E" stroke-width="2.9"/>
+  <line x1="13.5" y1="11" x2="13.5" y2="22" stroke="#D94E4E" stroke-width="2.9"/>
+  <line x1="21.5" y1="24.5" x2="31" y2="33" stroke="#1E293B" stroke-width="6.5" stroke-linecap="round"/>
+</svg>
