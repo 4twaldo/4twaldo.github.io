@@ -15,7 +15,7 @@ python3 -m http.server 8080 --bind 127.0.0.1
 ```
 Then open `http://127.0.0.1:8080`.
 
-## Updating arXiv Link Once Assigned
-In `index.html`:
-1. Update `#btn-arxiv` `href` (inside `.action-bar`) to your live `https://arxiv.org/abs/XXXX.XXXXX` URL.
-2. Update `#bibtex-code` with the assigned `arXiv:XXXX.XXXXX` identifier.
+## Links
+- **Project Page:** https://4twaldo.github.io
+- **arXiv:** https://arxiv.org/abs/2611.35551
+- **Paper (PDF):** https://arxiv.org/pdf/2611.35551
